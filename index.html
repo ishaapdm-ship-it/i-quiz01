@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dars Newspaper & GK Quiz Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manjari:wght@400;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Poppins', 'Manjari', sans-serif;
+      background-color: #f4f7fb;
+    }
+    .malayalam-text {
+      font-family: 'Manjari', 'Poppins', sans-serif;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 id="headerTitle" class="text-lg md:text-xl font-bold tracking-tight">Daily Newspaper & General Knowledge Quiz</h1>
+        <p class="text-xs text-emerald-200 flex items-center gap-2">
+          <span>Session: <strong id="headerSession">Loading...</strong></span>
+          <span>•</span>
+          <span id="syncStatus" class="inline-flex items-center gap-1">Syncing with Sheet...</span>
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="syncFromCloud(true)" class="bg-emerald-700 hover:bg-emerald-600 text-xs px-3 py-1.5 rounded-lg font-medium transition">
+          ↻ Refresh
+        </button>
+        <button onclick="switchTab('quiz')" id="navQuizBtn" class="bg-white text-emerald-900 text-xs px-3 py-1.5 rounded-lg font-semibold">
+          Quiz Arena
+        </button>
+        <button onclick="switchTab('leaderboard')" id="navBoardBtn" class="bg-emerald-700 hover:bg-emerald-600 text-xs px-3 py-1.5 rounded-lg font-medium">
+          Results (<span id="attemptCountBadge">0</span>)
+        </button>
+        <button onclick="switchTab('admin')" id="navAdminBtn" class="bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs px-3 py-1.5 rounded-lg font-semibold">
+          Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-5xl mx-auto w-full px-4 py-6 flex-1">
+
+    <!-- Loading Overlay -->
+    <div id="loadingBanner" class="hidden mb-4 bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-xl text-sm flex items-center justify-between">
+      <span id="loadingText">Syncing live data from Google Sheet...</span>
+      <span class="animate-spin inline-block w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full"></span>
+    </div>
+
+    <!-- ==================== TAB 1: QUIZ ARENA ==================== -->
+    <section id="tab-quiz">
+      <!-- Student Login Card -->
+      <div id="studentLoginCard" class="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="text-center mb-5">
+          <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-semibold px-3 py-1 rounded-full mb-2">Student Portal</span>
+          <h2 class="text-xl font-bold text-slate-800">Enter Quiz Details</h2>
+          <p class="text-xs text-slate-500 mt-1">Once started, you cannot re-attempt from another device.</p>
+        </div>
+
+        <div id="quizClosedAlert" class="hidden mb-4 bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-xl text-center font-medium">
+          Quiz is currently closed by Admin.
+        </div>
+
+        <form onsubmit="handleStartQuiz(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Student ID / Roll No *</label>
+            <input type="text" id="stuId" required placeholder="e.g. DARS-01" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+            <input type="text" id="stuName" required placeholder="Enter your name" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Category *</label>
+              <select id="stuCategory" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-sm focus:outline-none focus:border-emerald-600">
+                <option value="Senior">Senior</option>
+                <option value="Junior">Junior</option>
+                <option value="Sub Junior">Sub Junior</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Batch *</label>
+              <select id="stuBatch" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-sm focus:outline-none focus:border-emerald-600">
+                <option value="Batch A">Batch A</option>
+                <option value="Batch B">Batch B</option>
+                <option value="Batch C">Batch C</option>
+                <option value="Batch D">Batch D</option>
+                <option value="Batch E">Batch E</option>
+                <option value="Batch F">Batch F</option>
+                <option value="Batch G">Batch G</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Team</label>
+              <input type="text" id="stuTeam" placeholder="Team Name" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-sm focus:outline-none focus:border-emerald-600" />
+            </div>
+          </div>
+
+          <button type="submit" id="startQuizBtn" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 rounded-xl shadow transition">
+            Start Quiz Now
+          </button>
+        </form>
+      </div>
+
+      <!-- Active Quiz Questions Card -->
+      <div id="activeQuizCard" class="hidden max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <h3 id="activeStudentBanner" class="font-bold text-slate-800 text-base"></h3>
+            <p class="text-xs text-slate-500">Answer all questions carefully before time runs out.</p>
+          </div>
+          <div class="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2 rounded-xl text-center">
+            <span class="block text-[10px] uppercase font-bold tracking-wider">Time Left</span>
+            <span id="timerDisplay" class="text-lg font-bold font-mono">05:00</span>
+          </div>
+        </div>
+
+        <div id="questionsContainer" class="space-y-6"></div>
+
+        <div class="mt-6 pt-4 border-t border-slate-100 flex justify-end">
+          <button onclick="submitQuiz('COMPLETED')" id="submitQuizBtn" class="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold px-6 py-3 rounded-xl shadow transition">
+            Submit Answers
+          </button>
+        </div>
+      </div>
+
+      <!-- Score Result Card -->
+      <div id="resultSummaryCard" class="hidden max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 text-center">
+        <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold">✓</div>
+        <h2 class="text-xl font-bold text-slate-800">Quiz Submitted!</h2>
+        <p id="resStudentInfo" class="text-xs text-slate-500 mt-1"></p>
+        <div class="my-5 bg-slate-50 rounded-xl p-4 border border-slate-100">
+          <span class="text-xs text-slate-500 uppercase font-semibold">Your Score</span>
+          <div id="resScoreDisplay" class="text-3xl font-bold text-emerald-700 mt-1">0 / 25</div>
+          <p id="resTimeDisplay" class="text-xs text-slate-500 mt-1"></p>
+        </div>
+        <button onclick="resetToHome()" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold py-2.5 rounded-xl">
+          Back to Home
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE RESULTS / LEADERBOARD ==================== -->
+    <section id="tab-leaderboard" class="hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800">Live Session Leaderboard</h2>
+            <p class="text-xs text-slate-500">Directly synced from Google Sheet (Session: <span id="boardSessionId"></span>)</p>
+          </div>
+          <select id="categoryFilter" onchange="renderLeaderboard()" class="border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium">
+            <option value="ALL">All Categories</option>
+            <option value="Senior">Senior</option>
+            <option value="Junior">Junior</option>
+            <option value="Sub Junior">Sub Junior</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                <th class="py-3 px-3">Rank</th>
+                <th class="py-3 px-3">ID & Name</th>
+                <th class="py-3 px-3">Category / Batch</th>
+                <th class="py-3 px-3">Score</th>
+                <th class="py-3 px-3">Time</th>
+                <th class="py-3 px-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ADMIN PANEL ==================== -->
+    <section id="tab-admin" class="hidden">
+      <!-- Admin Login -->
+      <div id="adminLoginBox" class="max-w-sm mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+        <h2 class="text-lg font-bold text-slate-800 mb-1">Admin Control Login</h2>
+        <p class="text-xs text-slate-500 mb-4">Manage questions, unlock students & global reset.</p>
+        <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+          <input type="text" id="adminUser" placeholder="Username" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+          <input type="password" id="adminPass" placeholder="Password" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+          <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 rounded-xl text-sm">Login</button>
+        </form>
+      </div>
+
+      <!-- Admin Dashboard -->
+      <div id="adminDashboard" class="hidden space-y-6">
+        <!-- Sub-navigation -->
+        <div class="flex flex-wrap gap-2 bg-white p-2 rounded-xl border border-slate-200">
+          <button onclick="switchAdminSub('questions')" id="subBtn-questions" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-700 text-white">1. Questions Manager</button>
+          <button onclick="switchAdminSub('students')" id="subBtn-students" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">2. Let-In / Unlock Control</button>
+          <button onclick="switchAdminSub('settings')" id="subBtn-settings" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">3. Quiz Settings & Global Wipe</button>
+        </div>
+
+        <!-- Sub 1: Questions Manager -->
+        <div id="adminSub-questions" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-bold text-slate-800">Questions (<span id="qCountAdmin">0</span>)</h3>
+              <p class="text-xs text-slate-500">Edit questions and click "Save Questions to Sheet".</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="clearAdminQuestionFormList()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold px-3 py-2 rounded-xl">
+                Clear List
+              </button>
+              <button onclick="addQuestionField()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-3 py-2 rounded-xl">
+                + Add Question
+              </button>
+              <button onclick="saveQuestionsToCloud()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow">
+                Save Questions to Sheet
+              </button>
+            </div>
+          </div>
+          <div id="adminQuestionsList" class="space-y-4"></div>
+        </div>
+
+        <!-- Sub 2: Let-In / Unlock Control -->
+        <div id="adminSub-students" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-slate-800">Active Session Attempts & Let-In Locks</h3>
+              <p class="text-xs text-slate-500">Students listed here are locked from re-entering. Click "Allow Re-attempt" to remove their lock globally.</p>
+            </div>
+            <button onclick="syncFromCloud(true)" class="bg-slate-100 hover:bg-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">↻ Sync Now</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                  <th class="py-2.5 px-3">Student ID</th>
+                  <th class="py-2.5 px-3">Name</th>
+                  <th class="py-2.5 px-3">Category</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Score</th>
+                  <th class="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminAttemptsBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub 3: Settings & Global Wipe -->
+        <div id="adminSub-settings" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+          <div>
+            <h3 class="font-bold text-slate-800 mb-3">Quiz Configuration</h3>
+            <div class="grid md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Quiz Title</label>
+                <input type="text" id="setTitle" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Duration (Minutes)</label>
+                <input type="number" id="setDuration" min="1" max="60" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Quiz Status</label>
+                <select id="setIsActive" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+                  <option value="true">Open (Students can enter)</option>
+                  <option value="false">Closed (Locked)</option>
+                </select>
+              </div>
+            </div>
+            <button onclick="saveSettingsToCloud()" class="mt-4 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-5 py-2.5 rounded-xl">
+              Save Settings
+            </button>
+          </div>
+
+          <hr class="border-slate-200" />
+
+          <!-- Start New Session (Keep History) -->
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+            <h4 class="font-bold text-amber-900 text-sm">Start New Session (Keep Past History in Sheet)</h4>
+            <p class="text-xs text-amber-800 mt-1">Creates a new Session ID so all students can take a fresh quiz while keeping previous records safe in the Google Sheet.</p>
+            <button onclick="startNewSession()" class="mt-3 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-4 py-2 rounded-xl">
+              Archive & Start New Session
+            </button>
+          </div>
+
+          <!-- Global Wipe (Delete all test data everywhere) -->
+          <div class="bg-red-50 border border-red-200 rounded-xl p-4">
+            <h4 class="font-bold text-red-900 text-sm">Global Wipe: Clear ALL Results & Let-In Lists</h4>
+            <p class="text-xs text-red-800 mt-1">Permanently deletes ALL rows in the Google Sheet "Results" tab and resets the session globally across all phones and laptops.</p>
+            <button onclick="wipeAllResultsGlobally()" class="mt-3 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow">
+              Wipe All Test Results & Reset Globally
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW:
+    // =========================================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyUSKnyokpuCE8W9P4siZMUCT5h9LpcxtQGHtSxlrAx9TXW0sen3lgHXAGOE0E5QSudLg/exec";
+
+    // Global State (100% Cloud-Synced - No localStorage cache for results/locks)
+    let state = {
+      settings: {
+        title: "Daily Newspaper & General Knowledge Quiz",
+        durationMinutes: 5,
+        isActive: true,
+        quizSessionId: "SES-1"
+      },
+      questions: [],
+      submissions: []
+    };
+
+    let currentAttempt = null;
+    let timerInterval = null;
+    let secondsRemaining = 0;
+    let isAdminLoggedIn = false;
+
+    // On Page Load
+    window.addEventListener("DOMContentLoaded", () => {
+      syncFromCloud(true);
+      // Auto-sync every 20 seconds when idle on leaderboard or admin
+      setInterval(() => {
+        if (!currentAttempt) syncFromCloud(false);
+      }, 20000);
+    });
+
+    function showLoading(msg) {
+      document.getElementById("loadingText").innerText = msg;
+      document.getElementById("loadingBanner").classList.remove("hidden");
+    }
+
+    function hideLoading() {
+      document.getElementById("loadingBanner").classList.add("hidden");
+    }
+
+    // Fetch latest state directly from Google Sheet
+    async function syncFromCloud(showBanner = false) {
+      if (!SCRIPT_URL || SCRIPT_URL.includes("YOUR_WEB_APP_URL")) {
+        document.getElementById("syncStatus").innerText = "⚠️ Set SCRIPT_URL in index.html";
+        return;
+      }
+      if (showBanner) showLoading("Syncing live data from Google Sheet...");
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getState&t=${Date.now()}`);
+        const data = await res.json();
+        if (data.status === "ok") {
+          state.settings = data.settings || state.settings;
+          state.questions = data.questions || [];
+          state.submissions = data.submissions || [];
+          applyStateToUI();
+          document.getElementById("syncStatus").innerText = "● Cloud Synced";
+        }
+      } catch (err) {
+        console.error(err);
+        document.getElementById("syncStatus").innerText = "⚠️ Offline / Sync Error";
+      } finally {
+        if (showBanner) hideLoading();
+      }
+    }
+
+    function applyStateToUI() {
+      document.getElementById("headerTitle").innerText = state.settings.title;
+      document.getElementById("headerSession").innerText = state.settings.quizSessionId;
+      document.getElementById("boardSessionId").innerText = state.settings.quizSessionId;
+      document.getElementById("attemptCountBadge").innerText = state.submissions.length;
+
+      // Quiz Open/Closed status
+      if (state.settings.isActive) {
+        document.getElementById("quizClosedAlert").classList.add("hidden");
+        document.getElementById("startQuizBtn").disabled = false;
+        document.getElementById("startQuizBtn").classList.remove("opacity-50", "cursor-not-allowed");
+      } else {
+        document.getElementById("quizClosedAlert").classList.remove("hidden");
+        document.getElementById("startQuizBtn").disabled = true;
+        document.getElementById("startQuizBtn").classList.add("opacity-50", "cursor-not-allowed");
+      }
+
+      // Admin settings inputs
+      document.getElementById("setTitle").value = state.settings.title;
+      document.getElementById("setDuration").value = state.settings.durationMinutes;
+      document.getElementById("setIsActive").value = String(state.settings.isActive);
+
+      renderLeaderboard();
+      renderAdminAttempts();
+    }
+
+    // Navigation Tabs
+    function switchTab(tab) {
+      ["quiz", "leaderboard", "admin"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add("hidden");
+      });
+      document.getElementById(`tab-${tab}`).classList.remove("hidden");
+
+      if (tab === "leaderboard" || tab === "admin") {
+        syncFromCloud(false);
+      }
+    }
+
+    // Start Quiz (Locks Student Globally on Google Sheet Immediately)
+    async function handleStartQuiz(e) {
+      e.preventDefault();
+      if (!state.settings.isActive) {
+        alert("Quiz is currently closed.");
+        return;
+      }
+      if (state.questions.length === 0) {
+        alert("No questions available right now. Please contact Admin.");
+        return;
+      }
+
+      const stuId = document.getElementById("stuId").value.trim().toUpperCase();
+      const stuName = document.getElementById("stuName").value.trim();
+      const stuCategory = document.getElementById("stuCategory").value;
+      const stuBatch = document.getElementById("stuBatch").value;
+      const stuTeam = document.getElementById("stuTeam").value.trim() || "-";
+
+      showLoading("Checking eligibility & locking session...");
+      try {
+        // First refresh state from sheet to verify lock
+        await syncFromCloud(false);
+
+        const alreadyExists = state.submissions.find(
+          s => s.studentId === stuId && s.quizSessionId === state.settings.quizSessionId
+        );
+        if (alreadyExists) {
+          hideLoading();
+          alert(`Access Denied: Student ID "${stuId}" has already started or completed this quiz session.`);
+          return;
+        }
+
+        const now = new Date();
+        const lockRecord = {
+          dateStr: now.toLocaleDateString("en-GB"),
+          quizSessionId: state.settings.quizSessionId,
+          studentId: stuId,
+          name: stuName,
+          category: stuCategory,
+          team: stuTeam,
+          batch: stuBatch,
+          score: 0,
+          maxMarks: state.questions.reduce((acc, q) => acc + (Number(q.marks) || 2.5), 0),
+          timeTakenSeconds: 0,
+          submittedAtFormatted: now.toLocaleTimeString(),
+          mode: "IN_PROGRESS"
+        };
+
+        const postRes = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "startAttempt", result: lockRecord })
+        });
+        const postData = await postRes.json();
+
+        if (postData.status === "locked") {
+          hideLoading();
+          alert("This Student ID is already locked on another device.");
+          await syncFromCloud(false);
+          return;
+        }
+
+        currentAttempt = {
+          ...lockRecord,
+          startedAtMs: Date.now(),
+          answers: {}
+        };
+
+        renderQuizQuestions();
+        document.getElementById("studentLoginCard").classList.add("hidden");
+        document.getElementById("activeQuizCard").classList.remove("hidden");
+        document.getElementById("activeStudentBanner").innerText = `${stuName} (${stuId}) • ${stuCategory}`;
+
+        startTimer(state.settings.durationMinutes * 60);
+      } catch (err) {
+        alert("Network error starting quiz. Please try again.");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function renderQuizQuestions() {
+      const container = document.getElementById("questionsContainer");
+      container.innerHTML = state.questions.map((q, idx) => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50">
+          <p class="font-semibold text-slate-800 text-sm md:text-base malayalam-text mb-3">
+            <span class="text-emerald-700 font-bold mr-1">${idx + 1}.</span> ${q.text}
+            <span class="text-xs text-slate-400 font-normal ml-1">(${q.marks} Marks)</span>
+          </p>
+          <div class="grid md:grid-cols-2 gap-2.5">
+            ${q.options.map((opt, oIdx) => `
+              <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-white hover:border-emerald-500 cursor-pointer transition text-sm malayalam-text">
+                <input type="radio" name="q_${idx}" value="${oIdx}" onchange="selectAnswer(${idx}, ${oIdx})" class="accent-emerald-700 w-4 h-4" />
+                <span>${opt}</span>
+              </label>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function selectAnswer(qIdx, oIdx) {
+      if (currentAttempt) {
+        currentAttempt.answers[qIdx] = oIdx;
+      }
+    }
+
+    function startTimer(totalSeconds) {
+      secondsRemaining = totalSeconds;
+      updateTimerDisplay();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        secondsRemaining--;
+        updateTimerDisplay();
+        if (secondsRemaining <= 0) {
+          clearInterval(timerInterval);
+          submitQuiz("TIME_UP");
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const m = Math.floor(Math.max(0, secondsRemaining) / 60);
+      const s = Math.max(0, secondsRemaining) % 60;
+      document.getElementById("timerDisplay").innerText = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    async function submitQuiz(mode = "COMPLETED") {
+      if (!currentAttempt) return;
+      clearInterval(timerInterval);
+
+      const submitBtn = document.getElementById("submitQuizBtn");
+      submitBtn.disabled = true;
+      submitBtn.innerText = "Submitting...";
+      showLoading("Saving your score to Google Sheet...");
+
+      let score = 0;
+      let maxMarks = 0;
+      state.questions.forEach((q, idx) => {
+        const m = Number(q.marks) || 2.5;
+        maxMarks += m;
+        if (currentAttempt.answers[idx] === Number(q.correctIndex)) {
+          score += m;
+        }
+      });
+
+      const timeTaken = Math.round((Date.now() - currentAttempt.startedAtMs) / 1000);
+      const finalRecord = {
+        ...currentAttempt,
+        score,
+        maxMarks,
+        timeTakenSeconds: timeTaken,
+        submittedAtFormatted: new Date().toLocaleTimeString(),
+        mode
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "submitResult", result: finalRecord })
+        });
+        await syncFromCloud(false);
+
+        document.getElementById("activeQuizCard").classList.add("hidden");
+        document.getElementById("resultSummaryCard").classList.remove("hidden");
+        document.getElementById("resStudentInfo").innerText = `${finalRecord.name} (${finalRecord.studentId}) • ${finalRecord.category}`;
+        document.getElementById("resScoreDisplay").innerText = `${score} / ${maxMarks}`;
+        document.getElementById("resTimeDisplay").innerText = `Time Taken: ${timeTaken} seconds`;
+      } catch (err) {
+        alert("Error submitting score. Please click Submit again.");
+      } finally {
+        currentAttempt = null;
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Submit Answers";
+        hideLoading();
+      }
+    }
+
+    function resetToHome() {
+      document.getElementById("resultSummaryCard").classList.add("hidden");
+      document.getElementById("studentLoginCard").classList.remove("hidden");
+      document.getElementById("stuId").value = "";
+      document.getElementById("stuName").value = "";
+      syncFromCloud(false);
+    }
+
+    // Leaderboard Rendering
+    function renderLeaderboard() {
+      const filter = document.getElementById("categoryFilter").value;
+      const body = document.getElementById("leaderboardBody");
+
+      let list = [...state.submissions];
+      if (filter !== "ALL") {
+        list = list.filter(s => s.category === filter);
+      }
+
+      // Sort by highest score, then fastest time
+      list.sort((a, b) => (b.score - a.score) || (a.timeTakenSeconds - b.timeTakenSeconds));
+
+      if (list.length === 0) {
+        body.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">No attempts recorded in this session yet.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = list.map((s, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-bold text-slate-700">#${idx + 1}</td>
+          <td class="py-3 px-3">
+            <div class="font-semibold text-slate-800">${s.name}</div>
+            <div class="text-[11px] text-slate-500">${s.studentId} • Team: ${s.team}</div>
+          </td>
+          <td class="py-3 px-3 text-xs">
+            <span class="bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded font-medium">${s.category}</span>
+            <span class="text-slate-500 ml-1">${s.batch}</span>
+          </td>
+          <td class="py-3 px-3 font-bold text-emerald-700">${s.score} / ${s.maxMarks}</td>
+          <td class="py-3 px-3 text-xs text-slate-600">${s.timeTakenSeconds}s</td>
+          <td class="py-3 px-3 text-xs">
+            <span class="${s.mode === 'IN_PROGRESS' ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-700'} px-2 py-0.5 rounded-full text-[11px] font-medium">
+              ${s.mode}
+            </span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // ==================== ADMIN FUNCTIONS ====================
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById("adminUser").value.trim();
+      const p = document.getElementById("adminPass").value.trim();
+      if (u === "admin" && p === "admin123") {
+        isAdminLoggedIn = true;
+        document.getElementById("adminLoginBox").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        renderAdminQuestions();
+        renderAdminAttempts();
+      } else {
+        alert("Invalid Admin credentials.");
+      }
+    }
+
+    function switchAdminSub(sub) {
+      ["questions", "students", "settings"].forEach(s => {
+        document.getElementById(`adminSub-${s}`).classList.add("hidden");
+        document.getElementById(`subBtn-${s}`).className = "px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700";
+      });
+      document.getElementById(`adminSub-${sub}`).classList.remove("hidden");
+      document.getElementById(`subBtn-${sub}`).className = "px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-700 text-white";
+      if (sub === "questions") renderAdminQuestions();
+      if (sub === "students") renderAdminAttempts();
+    }
+
+    function renderAdminQuestions() {
+      const container = document.getElementById("adminQuestionsList");
+      document.getElementById("qCountAdmin").innerText = state.questions.length;
+
+      if (state.questions.length === 0) {
+        container.innerHTML = `<p class="text-center text-slate-400 text-xs py-6">Question list is empty. Click "+ Add Question" to create new questions, then click "Save Questions to Sheet".</p>`;
+        return;
+      }
+
+      container.innerHTML = state.questions.map((q, idx) => `
+        <div class="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-800">Question #${idx + 1}</span>
+            <button onclick="removeQuestionField(${idx})" class="text-red-600 hover:underline text-xs font-semibold">Delete</button>
+          </div>
+          <input type="text" value="${escapeHtml(q.text)}" onchange="updateQField(${idx}, 'text', this.value)" placeholder="Enter question text..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm malayalam-text bg-white" />
+          <div class="grid md:grid-cols-2 gap-2">
+            ${[0, 1, 2, 3].map(oIdx => `
+              <input type="text" value="${escapeHtml(q.options[oIdx] || '')}" onchange="updateQOption(${idx}, ${oIdx}, this.value)" placeholder="Option ${String.fromCharCode(65 + oIdx)}" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs malayalam-text bg-white" />
+            `).join("")}
+          </div>
+          <div class="flex gap-4 items-center text-xs">
+            <label class="font-semibold text-slate-600">Correct Answer:
+              <select onchange="updateQField(${idx}, 'correctIndex', Number(this.value))" class="border border-slate-300 rounded-lg px-2 py-1 ml-1 bg-white">
+                <option value="0" ${q.correctIndex == 0 ? 'selected' : ''}>Option A</option>
+                <option value="1" ${q.correctIndex == 1 ? 'selected' : ''}>Option B</option>
+                <option value="2" ${q.correctIndex == 2 ? 'selected' : ''}>Option C</option>
+                <option value="3" ${q.correctIndex == 3 ? 'selected' : ''}>Option D</option>
+              </select>
+            </label>
+            <label class="font-semibold text-slate-600">Marks:
+              <input type="number" step="0.5" value="${q.marks}" onchange="updateQField(${idx}, 'marks', Number(this.value))" class="w-20 border border-slate-300 rounded-lg px-2 py-1 ml-1 bg-white" />
+            </label>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/"/g, "&quot;");
+    }
+
+    function addQuestionField() {
+      state.questions.push({
+        id: "sq_" + Date.now(),
+        text: "",
+        options: ["", "", "", ""],
+        correctIndex: 0,
+        marks: 2.5
+      });
+      renderAdminQuestions();
+    }
+
+    function removeQuestionField(idx) {
+      state.questions.splice(idx, 1);
+      renderAdminQuestions();
+    }
+
+    function clearAdminQuestionFormList() {
+      if (confirm("Clear all questions from this screen? (Click 'Save Questions to Sheet' afterwards to clear Google Sheet too)")) {
+        state.questions = [];
+        renderAdminQuestions();
+      }
+    }
+
+    function updateQField(idx, key, val) {
+      state.questions[idx][key] = val;
+    }
+
+    function updateQOption(idx, oIdx, val) {
+      state.questions[idx].options[oIdx] = val;
+    }
+
+    async function saveQuestionsToCloud() {
+      showLoading("Saving questions to Google Sheet...");
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "saveQuestions",
+            questions: state.questions,
+            settings: state.settings
+          })
+        });
+        await syncFromCloud(false);
+        alert("Questions saved & synced with Google Sheet!");
+      } catch (err) {
+        alert("Failed to save questions.");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    // Admin Let-In / Unlock Control
+    function renderAdminAttempts() {
+      const body = document.getElementById("adminAttemptsBody");
+      if (!body) return;
+      if (state.submissions.length === 0) {
+        body.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">No active locks or attempts in current session. All students are free to enter.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = state.submissions.map(s => `
+        <tr>
+          <td class="py-2.5 px-3 font-bold text-xs">${s.studentId}</td>
+          <td class="py-2.5 px-3 text-xs">${s.name}</td>
+          <td class="py-2.5 px-3 text-xs">${s.category} (${s.batch})</td>
+          <td class="py-2.5 px-3 text-xs">${s.mode}</td>
+          <td class="py-2.5 px-3 text-xs font-semibold">${s.score} / ${s.maxMarks}</td>
+          <td class="py-2.5 px-3 text-right">
+            <button onclick="allowStudentReattempt('${s.studentId}')" class="bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold px-3 py-1 rounded-lg">
+              Allow Re-attempt (Unlock)
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function allowStudentReattempt(studentId) {
+      if (!confirm(`Unlock Student ID "${studentId}" globally so they can re-enter the quiz?`)) return;
+      showLoading(`Unlocking ${studentId} on Google Sheet...`);
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "allowReattempt",
+            quizSessionId: state.settings.quizSessionId,
+            studentId
+          })
+        });
+        await syncFromCloud(false);
+        alert(`Student ${studentId} unlocked globally!`);
+      } catch (err) {
+        alert("Error unlocking student.");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function saveSettingsToCloud() {
+      state.settings.title = document.getElementById("setTitle").value.trim() || state.settings.title;
+      state.settings.durationMinutes = Number(document.getElementById("setDuration").value) || 5;
+      state.settings.isActive = document.getElementById("setIsActive").value === "true";
+
+      showLoading("Updating settings on Google Sheet...");
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "saveSettings", settings: state.settings })
+        });
+        await syncFromCloud(false);
+        alert("Settings saved globally!");
+      } catch (err) {
+        alert("Failed to save settings.");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function startNewSession() {
+      if (!confirm("Start a brand new Quiz Session? Past scores remain in Google Sheet, and all students will be unlocked for the new session.")) return;
+      state.settings.quizSessionId = "SES-" + Math.floor(1000 + Math.random() * 9000);
+      showLoading("Starting new session on Google Sheet...");
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "resetSession", settings: state.settings })
+        });
+        await syncFromCloud(false);
+        alert(`New Session Started: ${state.settings.quizSessionId}`);
+      } catch (err) {
+        alert("Error starting new session.");
+      } finally {
+        hideLoading();
+      }
+    }
+
+    async function wipeAllResultsGlobally() {
+      if (!confirm("WARNING: This will permanently DELETE ALL rows in the Google Sheet 'Results' tab and clear every let-in lock worldwide. Continue?")) return;
+      state.settings.quizSessionId = "SES-1";
+      showLoading("Wiping all test results from Google Sheet...");
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "wipeAllResults", settings: state.settings })
+        });
+        await syncFromCloud(false);
+        alert("All test results & locks have been completely wiped worldwide!");
+      } catch (err) {
+        alert("Error wiping results.");
+      } finally {
+        hideLoading();
+      }
+    }
+  </script>
+</body>
+</html>
